@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Operations Dashboard</title>
+  <style>
+    :root{
+      --bg:#f6f8fc; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+      --blue:#2563eb; --green:#059669; --amber:#d97706; --red:#dc2626;
+      --shadow:0 10px 30px rgba(15,23,42,.08); --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(180deg,#eef4ff 0%,var(--bg) 160px);color:var(--text)}
+    .wrap{max-width:1280px;margin:0 auto;padding:20px}
+    .topbar{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border:1px solid rgba(229,231,235,.85);border-radius:24px;box-shadow:var(--shadow);padding:18px 20px}
+    .brand h1{margin:0;font-size:24px}.brand p{margin:6px 0 0;color:var(--muted);font-size:13px}
+    .meta{display:flex;gap:10px;flex-wrap:wrap}
+    .pill{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:12px;color:#374151}
+    .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    .card h3{margin:0 0 12px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+    .value{font-size:28px;font-weight:800;margin:0}
+    .sub{margin-top:8px;color:var(--muted);font-size:13px}
+    .layout{display:grid;grid-template-columns:390px 1fr;gap:16px;margin-top:16px}
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+    .section-title h2{margin:0;font-size:16px}.section-title span{color:var(--muted);font-size:12px}
+    label{display:block;font-size:12px;color:#374151;margin:0 0 6px;font-weight:700}
+    input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--text);font:inherit;outline:none}
+    input:focus,select:focus,textarea:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(59,130,246,.08)}
+    textarea{min-height:92px;resize:vertical}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .full{grid-column:1/-1}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button{border:none;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;font:inherit}
+    .btn-primary{background:var(--blue);color:#fff}.btn-soft{background:#eff6ff;color:#1d4ed8}.btn-green{background:#ecfdf5;color:#047857}.btn-amber{background:#fff7ed;color:#9a3412}.btn-red{background:#fef2f2;color:#991b1b}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+    .tab{padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#334155;font-size:13px;font-weight:800;cursor:pointer}
+    .tab.active{background:#dbeafe;border-color:#bfdbfe;color:#1d4ed8}
+    .panel{display:none}.panel.active{display:block}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+    .toolbar > div{min-width:150px;flex:1}.toolbar .small{flex:0 0 150px}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:#fff}
+    table{width:100%;border-collapse:collapse;min-width:980px}
+    thead th{text-align:left;font-size:12px;color:#475569;background:#f8fafc;padding:12px;border-bottom:1px solid var(--line);position:sticky;top:0}
+    tbody td{padding:12px;border-bottom:1px solid #f1f5f9;font-size:13px;vertical-align:top}
+    tbody tr:hover{background:#fafcff}
+    .tag{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800}
+    .room{background:#ecfeff;color:#155e75}.cafe{background:#ecfdf5;color:#047857}.purchase{background:#fff7ed;color:#9a3412}.expense{background:#fef2f2;color:#b91c1c}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .actions button{padding:7px 10px;border-radius:10px;font-size:12px}
+    .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+    .bars{margin-top:8px}
+    .bar-row{display:grid;grid-template-columns:130px 1fr 90px;gap:10px;align-items:center;margin:10px 0}
+    .bar-track{height:11px;background:#edf2f7;border-radius:999px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:999px}
+    .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:10px}
+    .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+    .dot.room{background:var(--blue)} .dot.cafe{background:var(--green)} .dot.purchase{background:var(--amber)} .dot.expense{background:var(--red)}
+    .empty{padding:26px;border:1px dashed #cbd5e1;border-radius:16px;color:var(--muted);text-align:center;background:#fff}
+    .note{font-size:12px;color:var(--muted);margin-top:8px}
+    .footer-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    @media (max-width:1080px){.layout,.cards,.summary-grid{grid-template-columns:1fr 1fr}}
+    @media (max-width:780px){.layout,.cards,.summary-grid{grid-template-columns:1fr}.topbar{position:static}table{min-width:920px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Live Operations Dashboard</h1>
+        <p>Room bookings, cafe bills, purchases, and expenses synced in Firebase Realtime Database.</p>
+      </div>
+      <div class="meta">
+        <div class="pill" id="todayPill">Today</div>
+        <div class="pill" id="countPill">0 records</div>
+        <div class="pill" id="savePill">Connecting...</div>
+      </div>
+    </div>
+
+    <div class="cards">
+      <div class="card"><h3>Room Booking Revenue</h3><p class="value" style="color:var(--blue)" id="roomRevenue">₹0</p><div class="sub" id="roomCount">0 bookings this month</div></div>
+      <div class="card"><h3>Cafe Revenue</h3><p class="value" style="color:var(--green)" id="cafeRevenue">₹0</p><div class="sub" id="cafeCount">0 bills this month</div></div>
+      <div class="card"><h3>Purchases & Expenses</h3><p class="value" style="color:var(--amber)" id="expenseRevenue">₹0</p><div class="sub" id="expenseCount">0 entries this month</div></div>
+      <div class="card"><h3>Overview</h3><p class="value" id="overviewTotal">₹0</p><div class="sub">Total tracked this month</div></div>
+    </div>
+
+    <div class="layout">
+      <div class="card">
+        <div class="section-title"><h2>Add Entry</h2><span>Saved live to Firebase</span></div>
+        <div class="form-grid">
+          <div><label>Date</label><input type="date" id="date" /></div>
+          <div><label>Category</label>
+            <select id="category">
+              <option value="Room Booking">Room Booking</option>
+              <option value="Cafe Bill">Cafe Bill</option>
+              <option value="Purchase">Purchase</option>
+              <option value="Expense">Expense</option>
+            </select>
+          </div>
+          <div class="full"><label>Description</label><input type="text" id="description" placeholder="e.g. Cottage 1 booking, tea bill, groceries" /></div>
+          <div><label>Amount (₹)</label><input type="number" id="amount" min="0" step="1" placeholder="0" /></div>
+          <div><label>Payment Mode</label>
+            <select id="payment"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option></select>
+          </div>
+          <div><label>Room No.</label>
+            <select id="room"><option value="">—</option><option value="1">Room 1</option><option value="2">Room 2</option><option value="3">Room 3</option><option value="4">Room 4</option></select>
+          </div>
+          <div><label>Guest / Vendor</label><input type="text" id="party" placeholder="Name" /></div>
+          <div class="full"><label>Notes</label><textarea id="notes" placeholder="Optional notes"></textarea></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="saveBtn" onclick="addEntry()">Save Entry</button>
+          <button class="btn-soft" onclick="quickFill('Room Booking')">Quick Room</button>
+          <button class="btn-green" onclick="quickFill('Cafe Bill')">Quick Cafe</button>
+          <button class="btn-amber" onclick="quickFill('Purchase')">Quick Purchase</button>
+          <button class="btn-red" onclick="resetForm()">Clear</button>
+        </div>
+        <div class="note">Replace the Firebase config in this file with your project config, then upload to Firebase Hosting or any web server.</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><h2>Records & Reports</h2><span>Filter, search, export, and review</span></div>
+        <div class="toolbar">
+          <div><label>From</label><input type="date" id="fromDate" onchange="renderAll()" /></div>
+          <div><label>To</label><input type="date" id="toDate" onchange="renderAll()" /></div>
+          <div class="small"><label>Search</label><input type="text" id="search" placeholder="Search..." oninput="renderAll()" /></div>
+          <div class="small"><label>Category</label>
+            <select id="view" onchange="renderAll()">
+              <option value="all">All</option>
+              <option value="Room Booking">Room Booking</option>
+              <option value="Cafe Bill">Cafe Bill</option>
+              <option value="Purchase">Purchase</option>
+              <option value="Expense">Expense</option>
+            </select>
+          </div>
+        </div>
+        <div class="tabs">
+          <button class="tab active" onclick="switchPanel('table', this)">Transactions</button>
+          <button class="tab" onclick="switchPanel('charts', this)">Charts</button>
+          <button class="tab" onclick="switchPanel('insights', this)">Insights</button>
+        </div>
+
+        <div id="panel-table" class="panel active"><div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Room</th><th>Party</th><th>Payment</th><th>Amount</th><th>Notes</th><th>Action</th></tr></thead><tbody id="tbody"></tbody></table></div></div>
+        <div id="panel-charts" class="panel">
+          <div class="legend"><div><span class="dot room"></span>Room Booking</div><div><span class="dot cafe"></span>Cafe Bill</div><div><span class="dot purchase"></span>Purchase</div><div><span class="dot expense"></span>Expense</div></div>
+          <div class="bars" id="chartArea"></div>
+        </div>
+        <div id="panel-insights" class="panel">
+          <div class="summary-grid">
+            <div class="card" style="box-shadow:none;border:1px solid var(--line)"><h3>Category Breakdown</h3><div id="insightCategories"></div></div>
+            <div class="card" style="box-shadow:none;border:1px solid var(--line)"><h3>Quick Insights</h3><div id="insightText" class="sub">Add entries to generate insights.</div></div>
+          </div>
+        </div>
+
+        <div class="footer-actions">
+          <button class="btn-soft" onclick="exportCSV()">Export CSV</button>
+          <button class="btn-red" onclick="clearAll()">Clear All Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getDatabase, ref, push, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "PASTE_YOUR_API_KEY",
+      authDomain: "PASTE_YOUR_AUTH_DOMAIN",
+      databaseURL: "PASTE_YOUR_DATABASE_URL",
+      projectId: "PASTE_YOUR_PROJECT_ID",
+      storageBucket: "PASTE_YOUR_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+      appId: "PASTE_YOUR_APP_ID"
+    };
+
+    const STORAGE_KEY = "ops_dashboard_local_fallback";
+    const today = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const toISODate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const monthStart = d => new Date(d.getFullYear(), d.getMonth(), 1);
+    const monthEnd = d => new Date(d.getFullYear(), d.getMonth()+1, 0);
+    const money = n => new Intl.NumberFormat("en-IN", { style:"currency", currency:"INR", maximumFractionDigits:0 }).format(Number(n || 0));
+    const safeId = () => "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 9);
+    const escapeHtml = str => String(str ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;");
+
+    const el = {
+      todayPill: document.getElementById("todayPill"),
+      countPill: document.getElementById("countPill"),
+      savePill: document.getElementById("savePill"),
+      date: document.getElementById("date"),
+      category: document.getElementById("category"),
+      description: document.getElementById("description"),
+      amount: document.getElementById("amount"),
+      payment: document.getElementById("payment"),
+      room: document.getElementById("room"),
+      party: document.getElementById("party"),
+      notes: document.getElementById("notes"),
+      fromDate: document.getElementById("fromDate"),
+      toDate: document.getElementById("toDate"),
+      search: document.getElementById("search"),
+      view: document.getElementById("view"),
+      tbody: document.getElementById("tbody"),
+      chartArea: document.getElementById("chartArea"),
+      insightCategories: document.getElementById("insightCategories"),
+      insightText: document.getElementById("insightText")
+    };
+
+    let entries = [];
+    let db = null;
+    let liveMode = false;
+
+    function fallbackLoad(){
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch(e){ return []; }
+    }
+    function fallbackSave(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      el.savePill.textContent = "Saved locally (offline mode)";
+    }
+    function setStatus(msg){ el.savePill.textContent = msg; }
+
+    function setupFirebase(){
+      try{
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        liveMode = true;
+        setStatus("Live sync connected");
+        const entriesRef = ref(db, "entries");
+        onValue(entriesRef, snap => {
+          const data = snap.val() || {};
+          entries = Object.values(data);
+          renderAll();
+          setStatus("Live sync connected");
+        }, err => {
+          console.error(err);
+          liveMode = false;
+          entries = fallbackLoad();
+          renderAll();
+          setStatus("Live sync error - local mode");
+        });
+      }catch(err){
+        console.error(err);
+        liveMode = false;
+        entries = fallbackLoad();
+        renderAll();
+        setStatus("Local mode");
+      }
+    }
+
+    function resetForm(){
+      el.category.value = "Room Booking";
+      el.description.value = "";
+      el.amount.value = "";
+      el.payment.value = "Cash";
+      el.room.value = "";
+      el.party.value = "";
+      el.notes.value = "";
+      el.date.value = toISODate(today);
+    }
+
+    function quickFill(category){
+      el.category.value = category;
+      el.date.value = toISODate(today);
+      el.amount.value = "";
+      el.description.value = category;
+      el.payment.value = "Cash";
+      el.room.value = "";
+      el.party.value = "";
+      el.notes.value = "";
+    }
+
+    async function addEntry(){
+      const entry = {
+        id: safeId(),
+        date: el.date.value || toISODate(today),
+        category: el.category.value,
+        description: el.description.value.trim(),
+        amount: Number(el.amount.value || 0),
+        payment: el.payment.value,
+        room: el.category.value === "Room Booking" ? el.room.value : "",
+        party: el.party.value.trim(),
+        notes: el.notes.value.trim(),
+        createdAt: Date.now()
+      };
+      if(!entry.description){ alert("Please enter a description."); return; }
+      if(!entry.amount || entry.amount <= 0){ alert("Please enter an amount greater than zero."); return; }
+
+      if(liveMode && db){
+        await set(push(ref(db, "entries")), entry);
+        setStatus("Saved to Firebase");
+      }else{
+        entries.unshift(entry);
+        fallbackSave();
+        renderAll();
+        setStatus("Saved locally");
+      }
+      resetForm();
+    }
+
+    function withinFilters(entry){
+      const from = el.fromDate.value;
+      const to = el.toDate.value;
+      const view = el.view.value;
+      const q = el.search.value.trim().toLowerCase();
+      if(from && entry.date < from) return false;
+      if(to && entry.date > to) return false;
+      if(view !== "all" && entry.category !== view) return false;
+      if(q){
+        const hay = [entry.date, entry.category, entry.description, entry.party, entry.payment, entry.room, entry.notes].join(" ").toLowerCase();
+        if(!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function filteredEntries(){
+      return entries.filter(withinFilters).sort((a,b)=>b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    }
+
+    function monthlyTotals(){
+      const start = toISODate(monthStart(today));
+      const end = toISODate(monthEnd(today));
+      const month = entries.filter(e => e.date >= start && e.date <= end);
+      const sum = c => month.filter(e => e.category === c).reduce((a,b)=>a + Number(b.amount || 0), 0);
+      const room = sum("Room Booking");
+      const cafe = sum("Cafe Bill");
+      const purchase = sum("Purchase");
+      const expense = sum("Expense");
+      const overview = room + cafe + purchase + expense;
+      return { room, cafe, purchase, expense, overview, month };
+    }
+
+    function renderCards(){
+      const { room, cafe, purchase, expense, overview, month } = monthlyTotals();
+      el.todayPill.textContent = new Intl.DateTimeFormat("en-IN", { dateStyle:"full" }).format(today);
+      el.countPill.textContent = `${entries.length} records`;
+      document.getElementById("roomRevenue").textContent = money(room);
+      document.getElementById("cafeRevenue").textContent = money(cafe);
+      document.getElementById("expenseRevenue").textContent = money(purchase + expense);
+      document.getElementById("overviewTotal").textContent = money(overview);
+      document.getElementById("roomCount").textContent = `${month.filter(e=>e.category==="Room Booking").length} bookings this month`;
+      document.getElementById("cafeCount").textContent = `${month.filter(e=>e.category==="Cafe Bill").length} bills this month`;
+      document.getElementById("expenseCount").textContent = `${month.filter(e=>e.category==="Purchase" || e.category==="Expense").length} entries this month`;
+    }
+
+    function badgeClass(category){
+      if(category === "Room Booking") return "room";
+      if(category === "Cafe Bill") return "cafe";
+      if(category === "Purchase") return "purchase";
+      return "expense";
+    }
+
+    function renderTable(list){
+      if(!list.length){
+        el.tbody.innerHTML = `<tr><td colspan="9"><div class="empty">No entries match the current filters.</div></td></tr>`;
+        return;
+      }
+      el.tbody.innerHTML = list.map(entry => `
+        <tr>
+          <td>${escapeHtml(entry.date)}</td>
+          <td><span class="tag ${badgeClass(entry.category)}">${escapeHtml(entry.category)}</span></td>
+          <td>${escapeHtml(entry.description)}</td>
+          <td>${escapeHtml(entry.room ? `Room ${entry.room}` : "—")}</td>
+          <td>${escapeHtml(entry.party || "—")}</td>
+          <td>${escapeHtml(entry.payment || "—")}</td>
+          <td><strong>${money(entry.amount)}</strong></td>
+          <td>${escapeHtml(entry.notes || "—")}</td>
+          <td>
+            <div class="actions">
+              <button class="btn-soft" onclick="duplicateEntry('${entry.id}')">Copy</button>
+              <button class="btn-red" onclick="deleteEntry('${entry.id}')">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderCharts(list){
+      const cats = ["Room Booking", "Cafe Bill", "Purchase", "Expense"];
+      const totals = Object.fromEntries(cats.map(c => [c, 0]));
+      list.forEach(e => totals[e.category] = (totals[e.category] || 0) + Number(e.amount || 0));
+      const max = Math.max(1, ...cats.map(c => totals[c]));
+      const color = c => c === "Room Booking" ? "#2563eb" : c === "Cafe Bill" ? "#059669" : c === "Purchase" ? "#d97706" : "#dc2626";
+      el.chartArea.innerHTML = cats.map(c => {
+        const pct = Math.round((totals[c] / max) * 100);
+        return `<div class="bar-row"><div><strong>${c}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color(c)}"></div></div><div style="text-align:right">${money(totals[c])}</div></div>`;
+      }).join("");
+    }
+
+    function renderInsights(list){
+      const cats = ["Room Booking", "Cafe Bill", "Purchase", "Expense"];
+      const totals = Object.fromEntries(cats.map(c => [c, 0]));
+      list.forEach(e => totals[e.category] = (totals[e.category] || 0) + Number(e.amount || 0));
+      const max = Math.max(1, ...Object.values(totals));
+      el.insightCategories.innerHTML = cats.map(c => {
+        const pct = Math.max(8, Math.round((totals[c] / max) * 100));
+        return `<div class="bar-row" style="grid-template-columns:140px 1fr 90px"><div><strong>${c}</strong></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c==="Room Booking"?"#2563eb":c==="Cafe Bill"?"#059669":c==="Purchase"?"#d97706":"#dc2626"}"></div></div><div style="text-align:right">${money(totals[c])}</div></div>`;
+      }).join("");
+      const top = Object.entries(totals).sort((a,b)=>b[1]-a[1])[0];
+      const last = list[0];
+      el.insightText.innerHTML = list.length ? `
+        <div class="sub"><strong>Top category:</strong> ${escapeHtml(top[0])} (${money(top[1])})</div>
+        <div class="sub"><strong>Latest entry:</strong> ${escapeHtml(last.date)} · ${escapeHtml(last.category)} · ${escapeHtml(last.description)}</div>
+        <div class="sub"><strong>Highest value in view:</strong> ${money(Math.max(...list.map(e => Number(e.amount || 0)), 0))}</div>
+      ` : `<div class="empty">Add some entries to generate insights.</div>`;
+    }
+
+    function renderAll(){
+      const list = filteredEntries();
+      renderCards();
+      renderTable(list);
+      renderCharts(list);
+      renderInsights(list);
+    }
+
+    function switchPanel(name, button){
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      button.classList.add("active");
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById("panel-" + name).classList.add("active");
+    }
+
+    async function deleteEntry(id){
+      if(!confirm("Delete this entry?")) return;
+      if(liveMode && db){
+        // For now, live mode uses local redraw after filtering out the removed row in memory.
+        entries = entries.filter(e => e.id !== id);
+        await set(ref(db, "entries"), entries.reduce((acc, e, i) => {
+          acc["item_" + i] = e;
+          return acc;
+        }, {}));
+      }else{
+        entries = entries.filter(e => e.id !== id);
+        fallbackSave();
+        renderAll();
+      }
+    }
+
+    async function duplicateEntry(id){
+      const entry = entries.find(e => e.id === id);
+      if(!entry) return;
+      const copy = {
+        id: safeId(),
+        date: toISODate(today),
+        category: entry.category,
+        description: entry.description,
+        amount: entry.amount,
+        payment: entry.payment,
+        room: entry.room,
+        party: entry.party,
+        notes: entry.notes,
+        createdAt: Date.now()
+      };
+      if(liveMode && db){
+        await set(push(ref(db, "entries")), copy);
+      }else{
+        entries.unshift(copy);
+        fallbackSave();
+        renderAll();
+      }
+    }
+
+    function clearAll(){
+      if(!confirm("This will remove all data from the database for everyone. Continue?")) return;
+      if(liveMode && db){
+        setStatus("Clearing...");
+        set(ref(db, "entries"), null).then(() => setStatus("Firebase cleared"));
+      }else{
+        entries = [];
+        fallbackSave();
+        renderAll();
+      }
+    }
+
+    function exportCSV(){
+      const cols = ["date","category","description","room","party","payment","amount","notes"];
+      const rows = [cols.join(","), ...filteredEntries().map(e => cols.map(c => `"${String(e[c] ?? "").replaceAll('"','""')}"`).join(","))].join("\n");
+      const blob = new Blob([rows], { type:"text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "live_operations_dashboard.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEntry = addEntry;
+    window.quickFill = quickFill;
+    window.resetForm = resetForm;
+    window.renderAll = renderAll;
+    window.switchPanel = switchPanel;
+    window.deleteEntry = deleteEntry;
+    window.duplicateEntry = duplicateEntry;
+    window.clearAll = clearAll;
+    window.exportCSV = exportCSV;
+
+    ["description","amount"].forEach(id => document.getElementById(id).addEventListener("keydown", e => { if(e.key === "Enter") addEntry(); }));
+
+    el.date.value = toISODate(today);
+    el.fromDate.value = toISODate(monthStart(today));
+    el.toDate.value = toISODate(monthEnd(today));
+
+    if(firebaseConfig.apiKey === "PASTE_YOUR_API_KEY"){
+      entries = fallbackLoad();
+      renderAll();
+      setStatus("Paste Firebase config");
+    }else{
+      setupFirebase();
+    }
+  </script>
+</body>
+</html>
